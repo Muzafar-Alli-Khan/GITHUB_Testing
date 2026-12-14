@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>To-Do List</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="page">
+
+  <header>
+    <h1>To-Do List</h1>
+    <p>Plan your day. Get things done.</p>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <p class="flash {{ category }}" role="alert">{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  <section class="card add">
+    <form method="post" action="{{ url_for('add') }}">
+      <input type="hidden" name="filter" value="{{ selected }}">
+      <label for="title">Add a new task</label>
+      <div class="row">
+        <input type="text" id="title" name="title" placeholder="What needs doing?"
+               maxlength="200" autocomplete="off" autofocus>
+        <button class="btn" type="submit">Add task</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="bar">
+    <h2>Your tasks</h2>
+    <span class="stats">{{ completed }} completed, {{ pending }} pending, {{ total }} total</span>
+  </div>
+  <div class="progress"><i style="width: {{ percent }}%"></i></div>
+
+  <nav class="filters" aria-label="Filter tasks">
+    {% for f in filters %}
+      <a class="chip {{ 'active' if f == selected }}" href="{{ url_for('index', filter=f) }}">{{ f }}</a>
+    {% endfor %}
+  </nav>
+
+  <section class="card">
+    <ul>
+      {% for task in tasks %}
+      <li class="{{ 'done' if task.done }}">
+        <form method="post" action="{{ url_for('toggle', task_id=task.id) }}">
+          <input type="hidden" name="filter" value="{{ selected }}">
+          <button class="check" type="submit"
+                  aria-label="{{ 'Mark pending' if task.done else 'Mark complete' }}: {{ task.title }}">✓</button>
+        </form>
+        <span class="title">{{ task.title }}</span>
+        <span class="tag">{{ 'Done' if task.done else 'Pending' }}</span>
+        <form method="post" action="{{ url_for('delete', task_id=task.id) }}"
+              onsubmit="return confirm('Delete this task?');">
+          <input type="hidden" name="filter" value="{{ selected }}">
+          <button class="del" type="submit" aria-label="Delete: {{ task.title }}">Delete</button>
+        </form>
+      </li>
+      {% else %}
+      <li class="empty">
+        {% if total == 0 %}<b>No tasks yet</b>Add your first task above to get started.
+        {% elif selected == 'Pending' %}<b>You’re all caught up</b>There are no pending tasks.
+        {% elif selected == 'Completed' %}<b>No completed tasks yet</b>Tick a task to see it here.
+        {% else %}<b>No tasks to show</b>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <footer>
+    <span>Your tasks are saved automatically.</span>
+    <form method="post" action="{{ url_for('clear_completed') }}"
+          onsubmit="return confirm('Delete all completed tasks?');">
+      <input type="hidden" name="filter" value="{{ selected }}">
+      <button class="link" type="submit">Clear completed</button>
+    </form>
+  </footer>
+
+</main>
+</body>
+</html>
